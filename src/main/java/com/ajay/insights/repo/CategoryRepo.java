@@ -1,6 +1,4 @@
 package com.ajay.insights.repo;
-
-import ch.qos.logback.core.testUtil.MockInitialContext;
 import com.ajay.insights.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 

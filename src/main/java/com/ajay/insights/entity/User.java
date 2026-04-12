@@ -27,6 +27,11 @@ public class User {
     @Column(nullable = false)
     private String password;
     private String about;
+    @Column(name = "reset_token", length = 100)
+    private String resetToken;
+
+    @Column(name = "reset_token_expiry")
+    private LocalDateTime resetTokenExpiry;
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

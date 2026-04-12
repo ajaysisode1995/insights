@@ -6,12 +6,16 @@ import com.ajay.insights.exception.ResourceNotFoundException;
 import com.ajay.insights.exception.UserAlreadyExistsException;
 import com.ajay.insights.mapper.GenericMapper;
 import com.ajay.insights.repo.UserRepo;
+import com.ajay.insights.request.LoginRequest;
 import com.ajay.insights.request.UserRegistrationRequest;
 import com.ajay.insights.request.UserUpdateRequest;
 import com.ajay.insights.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -79,5 +83,45 @@ public class UserServiceImpl implements UserService {
     public Page<UserDto> getAllUsers(Pageable pageable) {
         return this.userRepo.findAll(pageable)
                 .map(user-> this.mapper.convertToDto(user,UserDto.class));
+    }
+
+    @Override
+    public UserDto loginUser(LoginRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        User user = this.userRepo.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new RuntimeException(""));
+
+        // TODO: In production, use BCrypt or PasswordEncoder to match password
+        if (!user.getPassword().equals(request.password())) {
+            throw new RuntimeException("Invalid email or password");
+        }
+
+        return this.mapper.convertToDto(user, UserDto.class);
+    }
+
+    @Override
+    public void forgotPassword(String email) {
+        String normalizedEmail = email.trim().toLowerCase();
+
+        User user = this.userRepo.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new RuntimeException(" "));
+
+        // Generate reset token
+        String resetToken = UUID.randomUUID().toString();
+
+        user.setResetToken(resetToken);
+        user.setResetTokenExpiry(LocalDateTime.now().plusHours(1)); // Valid for 1 hour
+
+        this.userRepo.save(user);
+
+        // For now, printing reset link in console (you can later send via email)
+        String resetLink = "http://localhost:8080/api/auth/reset-password?token=" + resetToken;
+
+        System.out.println("══════════════════════════════════════════════");
+        System.out.println("Password Reset Requested for : " + normalizedEmail);
+        System.out.println("Reset Link → " + resetLink);
+        System.out.println("Token Expiry   → " + user.getResetTokenExpiry());
+        System.out.println("══════════════════════════════════════════════");
     }
 }
